@@ -40,8 +40,7 @@ func TestOAuthClientCredentialsFlow(t *testing.T) {
 
 	client, err := NewClient(uhttp.NewBaseHttpClient(server.Client()), "", "dev0", nil, nil, nil, server.URL+"/api")
 	require.NoError(t, err)
-	// base URL override is used as the API prefix; token URL must sit on the instance root.
-	client.baseURL = server.URL
+	// The override is the API prefix; the token URL must still sit on the instance root.
 	require.NoError(t, client.UseOAuthClientCredentials(context.Background(), OAuthClientCredentials{ClientID: "my-id", ClientSecret: "my-secret"}, server.Client()))
 
 	var resp ListResponse[User]

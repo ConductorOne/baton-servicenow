@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strings"
+	"net/url"
 
 	"github.com/conductorone/baton-sdk/pkg/uhttp"
 	"golang.org/x/oauth2"
@@ -95,11 +95,16 @@ func isTokenFetchError(err error) bool {
 	return errors.As(err, &tfe)
 }
 
-// tokenURL is the instance's OAuth token endpoint. It uses the same base the
-// API calls use: the deployment host, or the base URL override when set.
+// tokenURL is the instance's OAuth token endpoint. The token endpoint sits on
+// the instance root, not under /api. The base URL override replaces the
+// https://DEPLOYMENT.service-now.com/api prefix (see apiURL), so only its
+// scheme and host are used here.
 func (c *Client) tokenURL() string {
 	if c.baseURLOverride {
-		return strings.TrimRight(c.baseURL, "/") + oauthEndpointPath
+		// NewClient has already checked the override has a scheme and host.
+		if parsed, err := url.Parse(c.baseURL); err == nil {
+			return parsed.Scheme + "://" + parsed.Host + oauthEndpointPath
+		}
 	}
 	return "https://" + c.baseURL + oauthEndpointPath
 }
