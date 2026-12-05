@@ -6,6 +6,8 @@ import "reflect"
 type ServiceNow struct {
 	Username string `mapstructure:"username"`
 	Password string `mapstructure:"password"`
+	ServicenowClientId string `mapstructure:"servicenow-client-id"`
+	ServicenowClientSecret string `mapstructure:"servicenow-client-secret"`
 	Deployment string `mapstructure:"deployment"`
 	CatalogId string `mapstructure:"catalog-id"`
 	CategoryId string `mapstructure:"category-id"`

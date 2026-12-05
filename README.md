@@ -8,11 +8,29 @@ Check out [Baton](https://github.com/conductorone/baton) to learn more about the
 
 To work with the connector, you have to have a running instance of ServiceNow. You can request a free developer instance [here](https://developer.servicenow.com/dev.do).
 
-You can then use credentials to log in as credentials for communicating with API (username and password).
+You can then use credentials to log in as credentials for communicating with API (username and password), or an OAuth client ID and secret (see [OAuth client credentials setup](#oauth-client-credentials-setup)).
 
 Along with this, user represented by the credentials has to have either `admin` role or ACL (Access control list) set up for relevant tables to be able to read and modify tables in Table API.
 
 By default, user without any roles have only restricted access to tables with users and groups. If you assign `admin` role to the user, ACLs for relevant tables are already set up and can use the connector without any additional configuration. If you don't want to use default `admin` role, you can configure ACLs for relevant tables manually. You can find more information about ACLs [here](https://docs.servicenow.com/bundle/utah-platform-security/page/administer/contextual-security/concept/access-control-rules.html).
+
+## OAuth client credentials setup
+
+Instead of a username and password, the connector can authenticate with an OAuth 2.0 client credentials client. If you supply both a client ID and secret and a username and password, the OAuth client credentials take precedence.
+
+1. Enable the grant type. Open **System Properties** (`sys_properties.list`) and create the system property `glide.oauth.inbound.client.credential.grant_type.enabled` as a true/false property set to `true`. It does not exist by default, and without it ServiceNow rejects the client credentials grant.
+2. Create a service user, for example an internal integration user with **Web service access only**. Give it the roles the Basic auth user needs (see above).
+3. Go to **System OAuth > Application Registry** and click **New**. Choose **New Inbound Integration Experience** or **Create an OAuth API endpoint for external clients**, so that the record is an OAuth client (`oauth_entity`) that uses the **Client Credentials** grant type.
+4. Set the **OAuth Application User** to the service user from step 2, then save the record. Copy the **Client ID** and **Client Secret**.
+5. Pass the values to the connector:
+
+```
+baton-servicenow --servicenow-client-id client-id --servicenow-client-secret client-secret --deployment deployment
+
+BATON_SERVICENOW_CLIENT_ID=client-id BATON_SERVICENOW_CLIENT_SECRET=client-secret BATON_DEPLOYMENT=deployment baton-servicenow
+```
+
+The connector requests a token from `https://<deployment>.service-now.com/oauth_token.do`. ServiceNow accepts the client credentials in the request body or in a Basic Authorization header, and the connector sends them in the body. The access token lasts about 30 minutes and is refreshed automatically.
 
 ### Relevant Tables:
 - `sys_user` - Users
@@ -134,12 +152,14 @@ Flags:
   -h, --help                             help for baton-servicenow
       --log-format string                The output format for logs: json, console ($BATON_LOG_FORMAT) (default "json")
       --log-level string                 The log level: debug, info, warn, error ($BATON_LOG_LEVEL) (default "info")
-      --password string                  required: Application password used to connect to the ServiceNow API. ($BATON_PASSWORD)
+      --password string                  Application password used to connect to the ServiceNow API with Basic auth. Must be set together with Username. Ignored if Client ID and Client Secret are also set. ($BATON_PASSWORD)
   -p, --provisioning                     This must be set in order for provisioning actions to be enabled ($BATON_PROVISIONING)
       --skip-full-sync                   This must be set to skip a full sync ($BATON_SKIP_FULL_SYNC)
       --ticket-schema-ids strings        Optional ServiceNow catalog item (ticket schema) sys_IDs to offer as ticket schemas, in the order given; at most 100. Cannot be combined with Catalog ID or Category ID. ($BATON_TICKET_SCHEMA_IDS)
       --ticketing                        This must be set to enable ticketing support ($BATON_TICKETING)
-      --username string                  required: Username of administrator used to connect to the ServiceNow API. ($BATON_USERNAME)
+      --servicenow-client-id string      OAuth client ID of a ServiceNow inbound client-credentials application. Must be set together with Client Secret. Takes precedence over Username and Password when both are set. ($BATON_SERVICENOW_CLIENT_ID)
+      --servicenow-client-secret string  OAuth client secret of a ServiceNow inbound client-credentials application. Must be set together with Client ID. Takes precedence over Username and Password when both are set. ($BATON_SERVICENOW_CLIENT_SECRET)
+      --username string                  Username of administrator used to connect to the ServiceNow API with Basic auth. Must be set together with Password. Ignored if Client ID and Client Secret are also set. ($BATON_USERNAME)
   -v, --version                          version for baton-servicenow
 
 Use "baton-servicenow [command] --help" for more information about a command.

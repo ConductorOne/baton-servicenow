@@ -98,3 +98,33 @@ func TestTicketSchemaIDsConstraintsSerialized(t *testing.T) {
 		require.Contains(t, s, `"`+name+`"`)
 	}
 }
+
+func TestAuthGroupValidation(t *testing.T) {
+	tests := []struct {
+		name    string
+		cfg     ServiceNow
+		wantErr bool
+	}{
+		{"basic only", ServiceNow{Username: "u", Password: "p"}, false},
+		{"oauth only", ServiceNow{ServicenowClientId: "i", ServicenowClientSecret: "s"}, false},
+		{"both groups", ServiceNow{Username: "u", Password: "p", ServicenowClientId: "i", ServicenowClientSecret: "s"}, false},
+		{"none", ServiceNow{}, true},
+		{"username without password", ServiceNow{Username: "u"}, true},
+		{"password without username", ServiceNow{Password: "p"}, true},
+		{"client id without secret", ServiceNow{ServicenowClientId: "i"}, true},
+		{"client secret without id", ServiceNow{ServicenowClientSecret: "s"}, true},
+		{"oauth plus partial basic", ServiceNow{ServicenowClientId: "i", ServicenowClientSecret: "s", Username: "u"}, true},
+		{"basic plus partial oauth", ServiceNow{Username: "u", Password: "p", ServicenowClientId: "i"}, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.cfg.Deployment = "dev"
+			err := field.Validate(Config, &tt.cfg)
+			if tt.wantErr {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
+			}
+		})
+	}
+}

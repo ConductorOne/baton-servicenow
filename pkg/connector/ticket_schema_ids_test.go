@@ -225,7 +225,7 @@ func newViaNew(t *testing.T, ctx context.Context, stub *schemaStub, filters map[
 	t.Helper()
 	server := httptest.NewServer(stub.handler(t))
 	t.Cleanup(server.Close)
-	return New(ctx, "Basic dGVzdDp0ZXN0", "dev0", filters, ids, nil, nil, server.URL, false, false)
+	return New(ctx, "Basic dGVzdDp0ZXN0", nil, "dev0", filters, ids, nil, nil, server.URL, false, false)
 }
 
 func listAll(t *testing.T, ctx context.Context, s *ServiceNow, size int) ([]string, int) {

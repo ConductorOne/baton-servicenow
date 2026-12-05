@@ -95,25 +95,28 @@
     {
       "name": "username",
       "displayName": "Username",
-      "description": "Username of administrator used to connect to the ServiceNow API.",
-      "isRequired": true,
-      "stringField": {
-        "rules": {
-          "isRequired": true
-        }
-      }
+      "description": "Username of administrator used to connect to the ServiceNow API with Basic auth. Must be set together with Password. Ignored if Client ID and Client Secret are also set.",
+      "stringField": {}
     },
     {
       "name": "password",
       "displayName": "Password",
-      "description": "Application password used to connect to the ServiceNow API.",
-      "isRequired": true,
+      "description": "Application password used to connect to the ServiceNow API with Basic auth. Must be set together with Username. Ignored if Client ID and Client Secret are also set.",
       "isSecret": true,
-      "stringField": {
-        "rules": {
-          "isRequired": true
-        }
-      }
+      "stringField": {}
+    },
+    {
+      "name": "servicenow-client-id",
+      "displayName": "Client ID",
+      "description": "OAuth client ID of a ServiceNow inbound client-credentials application. Must be set together with Client Secret. Takes precedence over Username and Password when both are set.",
+      "stringField": {}
+    },
+    {
+      "name": "servicenow-client-secret",
+      "displayName": "Client Secret",
+      "description": "OAuth client secret of a ServiceNow inbound client-credentials application. Must be set together with Client ID. Takes precedence over Username and Password when both are set.",
+      "isSecret": true,
+      "stringField": {}
     },
     {
       "name": "deployment",
@@ -171,6 +174,27 @@
     }
   ],
   "constraints": [
+    {
+      "kind": "CONSTRAINT_KIND_REQUIRED_TOGETHER",
+      "fieldNames": [
+        "username",
+        "password"
+      ]
+    },
+    {
+      "kind": "CONSTRAINT_KIND_REQUIRED_TOGETHER",
+      "fieldNames": [
+        "servicenow-client-id",
+        "servicenow-client-secret"
+      ]
+    },
+    {
+      "kind": "CONSTRAINT_KIND_AT_LEAST_ONE",
+      "fieldNames": [
+        "username",
+        "servicenow-client-id"
+      ]
+    },
     {
       "kind": "CONSTRAINT_KIND_DEPENDENT_ON",
       "fieldNames": [
