@@ -214,6 +214,36 @@ Add a role that is already assigned to your user.
 
 **Done.** Next, move on to the connector configuration instructions. 
 
+## OAuth client credentials setup
+
+Follow these steps if you want the connector to authenticate with an OAuth 2.0 client credentials client instead of a username and password. If you supply both a client ID and secret and a username and password, the OAuth client credentials take precedence.
+
+<Steps>
+<Step>
+In the ServiceNow admin portal, navigate to **All** > **System Properties** > **All Properties**.
+</Step>
+<Step>
+Create a new system property named `glide.oauth.inbound.client.credential.grant_type.enabled`, set its type to **true | false**, and set its value to `true`. This property does not exist by default. Without it, ServiceNow rejects the client credentials grant. 
+</Step>
+<Step>
+Navigate to **All** > **User Administration** > **Users** and create a service user. Select **Web service access only** so the user cannot sign in interactively. 
+</Step>
+<Step>
+Give the service user the roles that the Basic auth user needs, as described in the previous sections. 
+</Step>
+<Step>
+Navigate to **All** > **System OAuth** > **Application Registry** and click **New**. Select the option to create an OAuth API endpoint for external clients, so that the client uses the **Client Credentials** grant type. 
+</Step>
+<Step>
+Set **OAuth Application User** to the service user and click **Submit**. 
+</Step>
+<Step>
+Open the new record and copy the **Client ID** and **Client Secret**. 
+</Step>
+</Steps>
+
+The connector requests a token from `https://<deployment>.service-now.com/oauth_token.do`. ServiceNow accepts the client ID and secret in the request body or in a Basic Authorization header, and the connector sends them in the body. The access token lasts about 30 minutes and is refreshed automatically. 
+
 ## Configure the ServiceNow connector
 
 <Warning>
@@ -273,7 +303,7 @@ Find the **Settings** area of the page and click **Edit**.
 In the **Deployment** field, enter the ServiceNow deployment ID.
 </Step>
 <Step>
-In the **Password** and **Username** fields, enter the credentials for your ServiceNow account. 
+In the **Username** and **Password** fields, enter the credentials for your ServiceNow account. Alternatively, enter the **Client ID** and **Client Secret** of a ServiceNow OAuth client credentials integration (see "OAuth client credentials setup" above). If you enter both, the OAuth client credentials are used. 
 
    The user whose credentials you enter must have either the **Admin** role in ServiceNow or an [access control list](https://docs.servicenow.com/bundle/vancouver-platform-security/page/administer/contextual-security/concept/exploring-access-control-list.html) able to access the following ServiceNow tables: 
 
@@ -373,8 +403,12 @@ stringData:
   
   # ServiceNow credentials
   BATON_DEPLOYMENT: <URL of the ServiceNow deployment>
+  # Basic auth: set a username and password, or use the OAuth client credentials below
   BATON_PASSWORD: <Password to the ServiceNow account>
   BATON_USERNAME: <Username for the ServiceNow account>
+  # OAuth client credentials (takes precedence if both are set)
+  # BATON_SERVICENOW_CLIENT_ID: <OAuth client ID>
+  # BATON_SERVICENOW_CLIENT_SECRET: <OAuth client secret>
 
   # Optional: include if you want C1 to provision access using this connector
   BATON_PROVISIONING: true

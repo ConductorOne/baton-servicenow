@@ -130,7 +130,7 @@ func (s *ServiceNow) Validate(ctx context.Context) (annotations.Annotations, err
 
 // New returns the ServiceNow connector.
 func New(
-	ctx context.Context, auth string, deployment string, ticketSchemaFilters map[string]string,
+	ctx context.Context, auth string, oauth *servicenow.OAuthClientCredentials, deployment string, ticketSchemaFilters map[string]string,
 	ticketSchemaIDs []string, allowedDomains []string, customUserFields []string, baseURL string, insecure bool, twoStepCheckout bool,
 ) (*ServiceNow, error) {
 	uhttpOpts := []uhttp.Option{uhttp.WithLogger(true, ctxzap.Extract(ctx))}
@@ -152,6 +152,11 @@ func New(
 	servicenowClient, err := servicenow.NewClient(baseHttpClient, auth, deployment, ticketSchemaFilters, allowedDomains, customUserFields, baseURL)
 	if err != nil {
 		return nil, err
+	}
+	if oauth != nil {
+		if err := servicenowClient.UseOAuthClientCredentials(ctx, *oauth, httpClient); err != nil {
+			return nil, err
+		}
 	}
 	servicenowClient.TwoStepCheckout = twoStepCheckout
 
