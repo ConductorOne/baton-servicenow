@@ -35,6 +35,13 @@ func annotationsForUserResourceType() annotations.Annotations {
 	return annos
 }
 
+// annotationsForScheduleResourceType marks the schedule resource type opt-in.
+func annotationsForScheduleResourceType() annotations.Annotations {
+	annos := annotations.Annotations{}
+	annos.Update(&v2.OptInRequired{})
+	return annos
+}
+
 // parsePageToken returns the bag plus the seek position, decoded by the same codec
 // that produced it (servicenow.ParseKeysetToken) and carrying ResourcesPageSize as
 // the limit. A malformed token fails loudly rather than restarting: a wrong guess
@@ -241,4 +248,14 @@ func itemSkipReason(err error) (string, bool) {
 // isVendorItemUnavailable matches the item-specific vendor 400 body.
 func isVendorItemUnavailable(err error) bool {
 	return strings.Contains(strings.ToLower(err.Error()), vendorItemUnavailableMessage)
+}
+
+func mapRotaMembers(resources []servicenow.RotaMember) []string {
+	members := make([]string, len(resources))
+
+	for i, r := range resources {
+		members[i] = r.Member
+	}
+
+	return members
 }
