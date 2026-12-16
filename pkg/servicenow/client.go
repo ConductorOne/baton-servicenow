@@ -605,7 +605,10 @@ func (c *Client) doHTTPRequest(ctx context.Context, urlAddress string, method st
 	// Set default value
 	WithQueryParam("sysparm_exclude_reference_link", "true")(req)
 
-	req.Header.Set("Authorization", c.auth)
+	// Empty in OAuth mode: the oauth2 transport sets the Bearer header.
+	if c.auth != "" {
+		req.Header.Set("Authorization", c.auth)
+	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 	// uhttp caches GET 200s in memory for an hour by default
@@ -788,7 +791,9 @@ func withAuthRetry(ctx context.Context, urlAddress string, method string, attemp
 			return pageToken, annos, nil
 		}
 
-		if status.Code(err) != codes.Unauthenticated {
+		// A token failure is terminal: every retry would repeat the same
+		// failing token request.
+		if isTokenFetchError(err) || status.Code(err) != codes.Unauthenticated {
 			return "", annos, err
 		}
 

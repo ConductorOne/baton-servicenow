@@ -6,14 +6,23 @@ import (
 
 var (
 	usernameField = field.StringField("username",
-		field.WithRequired(true),
 		field.WithDisplayName("Username"),
-		field.WithDescription("Username of administrator used to connect to the ServiceNow API."))
+		field.WithDescription("Username of administrator used to connect to the ServiceNow API with Basic auth. "+
+			"Must be set together with Password. Ignored if Client ID and Client Secret are also set."))
 	passwordField = field.StringField("password",
-		field.WithRequired(true),
 		field.WithIsSecret(true),
 		field.WithDisplayName("Password"),
-		field.WithDescription("Application password used to connect to the ServiceNow API."))
+		field.WithDescription("Application password used to connect to the ServiceNow API with Basic auth. "+
+			"Must be set together with Username. Ignored if Client ID and Client Secret are also set."))
+	clientIDField = field.StringField("servicenow-client-id",
+		field.WithDisplayName("Client ID"),
+		field.WithDescription("OAuth client ID of a ServiceNow inbound client-credentials application. "+
+			"Must be set together with Client Secret. Takes precedence over Username and Password when both are set."))
+	clientSecretField = field.StringField("servicenow-client-secret",
+		field.WithIsSecret(true),
+		field.WithDisplayName("Client Secret"),
+		field.WithDescription("OAuth client secret of a ServiceNow inbound client-credentials application. "+
+			"Must be set together with Client ID. Takes precedence over Username and Password when both are set."))
 	deploymentField = field.StringField("deployment",
 		field.WithRequired(true),
 		field.WithDisplayName("Deployment"),
@@ -63,6 +72,8 @@ var (
 var configurationFields = []field.SchemaField{
 	usernameField,
 	passwordField,
+	clientIDField,
+	clientSecretField,
 	deploymentField,
 	catalogField,
 	categoryField,
@@ -76,6 +87,10 @@ var configurationFields = []field.SchemaField{
 }
 
 var configRelations = []field.SchemaFieldRelationship{
+	// Not mutually exclusive: when both groups are set, OAuth wins.
+	field.FieldsRequiredTogether(usernameField, passwordField),
+	field.FieldsRequiredTogether(clientIDField, clientSecretField),
+	field.FieldsAtLeastOneUsed(usernameField, clientIDField),
 	field.FieldsDependentOn(
 		[]field.SchemaField{catalogField, categoryField, ticketSchemaIDsField, twoStepCheckoutField},
 		[]field.SchemaField{externalTicketField},

@@ -11,6 +11,7 @@ import (
 	"github.com/conductorone/baton-sdk/pkg/types"
 	"github.com/conductorone/baton-servicenow/pkg/config"
 	"github.com/conductorone/baton-servicenow/pkg/connector"
+	"github.com/conductorone/baton-servicenow/pkg/servicenow"
 	"github.com/grpc-ecosystem/go-grpc-middleware/logging/zap/ctxzap"
 	"go.uber.org/zap"
 )
@@ -35,17 +36,26 @@ func main() {
 	}
 }
 
-func constructAuth(snc *config.ServiceNow) (string, error) {
+// constructAuth selects the auth mode. OAuth client credentials take
+// precedence over Basic when both are configured; in that case the returned
+// Basic header is empty and the OAuth transport sets the Authorization header.
+func constructAuth(snc *config.ServiceNow) (string, *servicenow.OAuthClientCredentials, error) {
+	if snc.ServicenowClientId != "" && snc.ServicenowClientSecret != "" {
+		return "", &servicenow.OAuthClientCredentials{
+			ClientID:     snc.ServicenowClientId,
+			ClientSecret: snc.ServicenowClientSecret,
+		}, nil
+	}
 	credentials := fmt.Sprintf("%s:%s", snc.Username, snc.Password)
 	encodedCredentials := base64.StdEncoding.EncodeToString([]byte(credentials))
-	return fmt.Sprintf("Basic %s", encodedCredentials), nil
+	return fmt.Sprintf("Basic %s", encodedCredentials), nil, nil
 }
 
 func getConnector(ctx context.Context, snc *config.ServiceNow) (types.ConnectorServer, error) {
 	l := ctxzap.Extract(ctx)
 
 	// compose the auth options
-	auth, err := constructAuth(snc)
+	auth, oauth, err := constructAuth(snc)
 	if err != nil {
 		return nil, err
 	}
@@ -65,6 +75,7 @@ func getConnector(ctx context.Context, snc *config.ServiceNow) (types.ConnectorS
 	servicenowConnector, err := connector.New(
 		ctx,
 		auth,
+		oauth,
 		snc.Deployment,
 		ticketSchemaFilters,
 		snc.TicketSchemaIds,
