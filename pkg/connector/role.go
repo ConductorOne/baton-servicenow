@@ -91,6 +91,8 @@ func (r *roleResourceType) Entitlements(ctx context.Context, resource *v2.Resour
 		ent.WithGrantableTo(resourceTypeUser, resourceTypeGroup),
 		ent.WithDisplayName(fmt.Sprintf("%s Role %s", resource.DisplayName, roleMembership)),
 		ent.WithDescription(fmt.Sprintf("Access to %s role in ServiceNow", resource.DisplayName)),
+		// Only base-system roles map to duties; other roles get no annotation.
+		ent.WithDuties(dutyMappingsForRole(resource.DisplayName)...),
 	}
 
 	rv = append(rv, ent.NewAssignmentEntitlement(
