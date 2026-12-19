@@ -74,7 +74,6 @@ var roleDutyMappings = map[string][]roleDutyMapping{
 	"itil": {
 		{dutySystemChangeCreate, true, ""},
 		{dutySystemChangeDeploy, true, condAssignedChanges},
-		{dutySystemChangeApprove, true, condRoutedApprovals},
 	},
 	"sn_change_write": {
 		{dutySystemChangeCreate, false, ""},
