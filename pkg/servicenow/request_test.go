@@ -290,24 +290,24 @@ func TestNextKeysetToken(t *testing.T) {
 	// human-chosen names, or hex with a stray trailing character. These must
 	// still produce a usable cursor instead of poisoning the next page.
 	t.Run("non-canonical human-chosen sys_id still produces a cursor", func(t *testing.T) {
-		items := []item{{"glean_user_role"}}
+		items := []item{{"vendor_user_role"}}
 		got, err := nextKeysetToken(items, idFn)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		if got != "glean_user_role" {
-			t.Errorf("nextKeysetToken(...) = %q, want %q", got, "glean_user_role")
+		if got != "vendor_user_role" {
+			t.Errorf("nextKeysetToken(...) = %q, want %q", got, "vendor_user_role")
 		}
 	})
 
 	t.Run("31-hex-plus-trailing-char sys_id still produces a cursor", func(t *testing.T) {
-		items := []item{{"ffd6d201d7b3020058c92cf65e61039g"}}
+		items := []item{{"0123456789abcdef0123456789abcdeg"}}
 		got, err := nextKeysetToken(items, idFn)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		if got != "ffd6d201d7b3020058c92cf65e61039g" {
-			t.Errorf("nextKeysetToken(...) = %q, want %q", got, "ffd6d201d7b3020058c92cf65e61039g")
+		if got != "0123456789abcdef0123456789abcdeg" {
+			t.Errorf("nextKeysetToken(...) = %q, want %q", got, "0123456789abcdef0123456789abcdeg")
 		}
 	})
 
@@ -353,14 +353,14 @@ func TestParseKeysetToken_RoundTripsNonCanonicalCursors(t *testing.T) {
 		lastID string
 		offset int
 	}{
-		{name: "canonical 32-hex", lastID: "ffd6d201d7b3020058c92cf65e610390", offset: 0},
-		{name: "human-chosen short id", lastID: "glean_user_role", offset: 0},
-		{name: "31-hex plus trailing non-hex char", lastID: "ffd6d201d7b3020058c92cf65e61039g", offset: 0},
+		{name: "canonical 32-hex", lastID: "0123456789abcdef0123456789abcde0", offset: 0},
+		{name: "human-chosen short id", lastID: "vendor_user_role", offset: 0},
+		{name: "31-hex plus trailing non-hex char", lastID: "0123456789abcdef0123456789abcdeg", offset: 0},
 		{name: "mixed case", lastID: "AbC123", offset: 0},
 		{name: "32-digit all-numeric sys_id", lastID: "00000000000000000000000000000042", offset: 0},
 		{name: "short all-numeric sys_id", lastID: "12345", offset: 0},
 		{name: "short all-numeric sys_id with a skip offset", lastID: "12345", offset: 50},
-		{name: "with a skip offset", lastID: "glean_user_role", offset: 50},
+		{name: "with a skip offset", lastID: "vendor_user_role", offset: 50},
 		{name: "colon-bearing sys_id", lastID: "qa:colon:example", offset: 0},
 		{name: "colon-bearing sys_id with a skip offset", lastID: "qa:colon:example", offset: 50},
 	}
@@ -444,7 +444,7 @@ func TestParseKeysetToken_RejectsJavascriptSchemePrefix(t *testing.T) {
 // must reject it -- silently reading it as a bare cursor would drop the
 // offset and seek from a cursor that never existed.
 func TestParseKeysetToken_RejectsLegacyColonOffsetShape(t *testing.T) {
-	for _, token := range []string{"glean_user_role:50", "ffd6d201d7b3020058c92cf65e610390:50"} {
+	for _, token := range []string{"vendor_user_role:50", "0123456789abcdef0123456789abcde0:50"} {
 		if _, _, err := ParseKeysetToken(token); err == nil {
 			t.Errorf("ParseKeysetToken(%q) = nil error, want a rejection (looks like a legacy cursor:offset pair)", token)
 		}
@@ -453,24 +453,24 @@ func TestParseKeysetToken_RejectsLegacyColonOffsetShape(t *testing.T) {
 
 // TestEncodeKeysetToken_ColonOffsetSuffixSysIDRoundTrips guards the producer
 // side of the same ambiguity: a live sys_id that happens to end in
-// ":<digits>" (e.g. "glean_user_role:50") must not be encoded bare, or
+// ":<digits>" (e.g. "vendor_user_role:50") must not be encoded bare, or
 // ParseKeysetToken would reject it as a legacy cursor/offset pair on the
 // very next page -- the same permanent-sync-failure shape
 // TestEncodeKeysetToken_ShortAllNumericSysIDRoundTrips guards for a stale
 // pre-keyset token. EncodeKeysetToken must force the "^offset" form instead,
 // same as it does for a short all-numeric cursor.
 func TestEncodeKeysetToken_ColonOffsetSuffixSysIDRoundTrips(t *testing.T) {
-	token, err := EncodeKeysetToken("glean_user_role:50", 0)
+	token, err := EncodeKeysetToken("vendor_user_role:50", 0)
 	if err != nil {
-		t.Fatalf("EncodeKeysetToken(%q, 0) returned an error: %v", "glean_user_role:50", err)
+		t.Fatalf("EncodeKeysetToken(%q, 0) returned an error: %v", "vendor_user_role:50", err)
 	}
 
 	gotID, gotOffset, err := ParseKeysetToken(token)
 	if err != nil {
 		t.Fatalf("ParseKeysetToken(%q) returned an error: %v (the token EncodeKeysetToken just produced must be parseable)", token, err)
 	}
-	if gotID != "glean_user_role:50" {
-		t.Errorf("ParseKeysetToken(%q) id = %q, want %q", token, gotID, "glean_user_role:50")
+	if gotID != "vendor_user_role:50" {
+		t.Errorf("ParseKeysetToken(%q) id = %q, want %q", token, gotID, "vendor_user_role:50")
 	}
 	if gotOffset != 0 {
 		t.Errorf("ParseKeysetToken(%q) offset = %d, want 0", token, gotOffset)
