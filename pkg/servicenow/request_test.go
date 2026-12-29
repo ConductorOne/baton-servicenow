@@ -31,8 +31,8 @@ func TestBuildDomainQuery(t *testing.T) {
 		{
 			name:    "multiple domains are OR'd",
 			field:   "user.email",
-			domains: []string{"example.com", "dk.com"},
-			want:    "user.emailENDSWITH@example.com^ORuser.emailENDSWITH@dk.com",
+			domains: []string{"example.com", "example.org"},
+			want:    "user.emailENDSWITH@example.com^ORuser.emailENDSWITH@example.org",
 		},
 		{
 			name:    "single domain",
@@ -99,8 +99,8 @@ func TestPrepareUserToRoleFilter(t *testing.T) {
 			name:    "enumeration with multiple allowed domains ORs the domain conditions, ANDed with role=",
 			userId:  "",
 			roleId:  "ROLE1",
-			domains: []string{"example.com", "dk.com"},
-			want:    "role=ROLE1^user.emailENDSWITH@example.com^ORuser.emailENDSWITH@dk.com",
+			domains: []string{"example.com", "example.org"},
+			want:    "role=ROLE1^user.emailENDSWITH@example.com^ORuser.emailENDSWITH@example.org",
 		},
 		{
 			name:    "provisioning check for a specific user does not filter by domain",
@@ -147,8 +147,8 @@ func TestPrepareUserToGroupFilter(t *testing.T) {
 			name:    "enumeration with multiple allowed domains ORs the domain conditions, ANDed with group=",
 			userId:  "",
 			groupId: "GROUP1",
-			domains: []string{"example.com", "dk.com"},
-			want:    "group=GROUP1^user.emailENDSWITH@example.com^ORuser.emailENDSWITH@dk.com",
+			domains: []string{"example.com", "example.org"},
+			want:    "group=GROUP1^user.emailENDSWITH@example.com^ORuser.emailENDSWITH@example.org",
 		},
 		{
 			name:    "provisioning check for a specific user does not filter by domain",
@@ -233,14 +233,14 @@ func TestKeysetPaginationVarsToReqOptions_ComposesWithFilterQuery(t *testing.T) 
 // (sys_id greater than the max possible value) returned zero rows, proving
 // the seek constrains every branch rather than only the trailing one.
 func TestKeysetPaginationVarsToReqOptions_ComposesWithMultiDomainFilterQuery(t *testing.T) {
-	filterOpts := filterToReqOptions(prepareUserToRoleFilter("", "ROLE1", []string{"example.com", "dk.com"}))
+	filterOpts := filterToReqOptions(prepareUserToRoleFilter("", "ROLE1", []string{"example.com", "example.org"}))
 	paginationOpts := keysetPaginationVarsToReqOptions(&KeysetPaginationVars{Limit: 50, LastID: "abc123"})
 
 	req := newTestRequest(t)
 	applyReqOpts(req, filterOpts...)
 	applyReqOpts(req, paginationOpts...)
 
-	wantQuery := "role=ROLE1^user.emailENDSWITH@example.com^ORuser.emailENDSWITH@dk.com^sys_id>abc123^ORDERBYsys_id"
+	wantQuery := "role=ROLE1^user.emailENDSWITH@example.com^ORuser.emailENDSWITH@example.org^sys_id>abc123^ORDERBYsys_id"
 	if got := req.URL.Query().Get("sysparm_query"); got != wantQuery {
 		t.Errorf("sysparm_query = %q, want %q", got, wantQuery)
 	}
