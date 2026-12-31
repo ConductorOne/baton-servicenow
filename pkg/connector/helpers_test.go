@@ -98,7 +98,7 @@ func TestParsePageToken_TokenValidation(t *testing.T) {
 	// third-party update sets can carry non-canonical sys_ids that are not
 	// 32-char hex at all. These must not poison the page token parser.
 	t.Run("non-canonical human-chosen sys_id cursor passes through unchanged", func(t *testing.T) {
-		sysID := "glean_user_role"
+		sysID := "vendor_user_role"
 		keysetToken := marshalPageToken(t, resourceID, sysID)
 
 		_, page, err := parsePageToken(keysetToken, resourceID)
@@ -111,7 +111,7 @@ func TestParsePageToken_TokenValidation(t *testing.T) {
 	})
 
 	t.Run("31-hex-plus-trailing-char sys_id cursor passes through unchanged", func(t *testing.T) {
-		sysID := "ffd6d201d7b3020058c92cf65e61039g"
+		sysID := "0123456789abcdef0123456789abcdeg"
 		keysetToken := marshalPageToken(t, resourceID, sysID)
 
 		_, page, err := parsePageToken(keysetToken, resourceID)

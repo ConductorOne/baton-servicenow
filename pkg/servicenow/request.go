@@ -171,7 +171,7 @@ func nextKeysetToken[T any](items []T, idFn func(T) string) (string, error) {
 // cursor. ServiceNow sys_ids aren't always canonical 32-char hex GUIDs: rows
 // written by third-party update sets (seen in practice on sys_user_role,
 // sys_user_has_role, sys_group_has_role) can carry short, mixed-case,
-// human-chosen ids like "glean_user_role", arbitrary punctuation like
+// human-chosen ids like "vendor_user_role", arbitrary punctuation like
 // "qa:colon:example", or hex with a stray trailing character. This is a
 // disallow-list, not an allow-list: it excludes only the characters
 // (^, =, >, <, whitespace, quotes) that carry meaning in ServiceNow's query
@@ -208,7 +208,7 @@ var allDigitsPattern = regexp.MustCompile(`^[0-9]+$`)
 // delimiter. Now that ':' is a legal cursor character in its own right, that
 // shape is genuinely ambiguous (a real cursor can end in ":<digits>" too),
 // so ParseKeysetToken rejects it outright rather than guessing -- silently
-// treating "glean_user_role:50" as a bare cursor with the ":50" dropped
+// treating "vendor_user_role:50" as a bare cursor with the ":50" dropped
 // would seek from a cursor that never existed and skip every row the
 // original offset was meant to step past, succeeding while quietly losing
 // data. Rejecting it converts that into the same loud, safe failure already
